@@ -79,7 +79,7 @@ create policy vlastni_clenstvi on household_members for select using (user_id = 
 create policy clenove_spravuji_recepty on recipes
   for all using (is_member(household_id)) with check (is_member(household_id));
 ```
-This SQL has not been run yet; review it before applying. Later tables (meal_plan, votes, shopping items, pantry) follow the same pattern: `household_id`, RLS with `is_member`, UUID keys, `created_at`/`updated_at`, soft delete. Ingredients are stored as structured objects: `{amount, unit, name, raw, group, staple}` where `raw` keeps the original text.
+The SQL above is the original draft. The reviewed version that was applied lives in `supabase/migrations/0001_init.sql` (no hard delete, members see each other, explicit grants, anon gets nothing); `supabase/tests/rls_test.sql` checks it (17/17 passed on 2026-12-13). Later tables (meal_plan, votes, shopping items, pantry) follow the same pattern: `household_id`, RLS with `is_member`, UUID keys, `created_at`/`updated_at`, soft delete. Ingredients are stored as structured objects: `{amount, unit, name, raw, group, staple}` where `raw` keeps the original text.
 
 ## Recipe import rules
 - Fetch the page server-side (browsers are blocked by CORS) and read `application/ld+json` blocks, also inside `@graph`. Pick `@type: Recipe`. Tested on one vilgain.cz recipe: it has `name`, `recipeYield`, ISO 8601 `prepTime`/`cookTime`, `nutrition` as text ("330 kcal", "16 g"), `recipeIngredient` as an array of plain strings, `author`.
@@ -102,5 +102,6 @@ This SQL has not been run yet; review it before applying. Later tables (meal_pla
 
 ## Unknowns to verify (do not assume)
 - Supabase Edge Function limits on the free plan.
-- iOS PWA login/session behaviour on the user's iPhone.
+- ~~iOS PWA login/session behaviour on the user's iPhone.~~ Verified 2026-12-13: e-mail code login works in the Home Screen app and the session survives closing the app. iOS suspends the app instead of reloading it, so `src/pwa.ts` checks for updates on return to foreground.
+- Auth e-mails need custom SMTP (Gmail app password, set in Supabase): without it the templates cannot be edited and the default one has only a link, no code.
 - Whether other recipe sites expose JSON-LD the same way as vilgain.cz.
