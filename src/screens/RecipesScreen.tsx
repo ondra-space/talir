@@ -104,7 +104,8 @@ export function RecipesScreen({ household, email }: { household: Household; emai
 
       <ul className="recipe-list">
         {shown.map((r) => (
-          <li key={r.id} className="recipe-card">
+          <li key={r.id}>
+            <a className="recipe-card" href={'#/recepty/' + r.id}>
             <span className="recipe-art">
               <CuisineIllustration cuisine={r.cuisine} />
             </span>
@@ -122,6 +123,7 @@ export function RecipesScreen({ household, email }: { household: Household; emai
               </div>
             </div>
             {r.rating && <div className="recipe-rating">★ {r.rating}</div>}
+            </a>
           </li>
         ))}
       </ul>

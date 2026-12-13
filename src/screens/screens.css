@@ -132,6 +132,13 @@
   font-weight: 500;
 }
 
+.ingredient-group {
+  padding: 10px 0 2px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--navy);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -7,7 +7,8 @@ import { Login } from './Login'
 import { PlateMascot } from './PlateMascot'
 import { BottomNav } from './components/BottomNav'
 import { RecipesScreen } from './screens/RecipesScreen'
-import { NewRecipeScreen } from './screens/NewRecipeScreen'
+import { EditRecipeScreen, NewRecipeScreen } from './screens/RecipeFormScreens'
+import { RecipeDetailScreen } from './screens/RecipeDetailScreen'
 import { ComingSoonScreen } from './screens/ComingSoonScreen'
 import './App.css'
 import './screens/screens.css'
@@ -65,6 +66,15 @@ function LoggedIn({ session }: { session: Session }) {
   switch (route.name) {
     case 'novy-recept':
       return <NewRecipeScreen household={household} />
+    case 'upravit-recept':
+      return <EditRecipeScreen key={route.id} id={route.id} />
+    case 'recept':
+      return (
+        <>
+          <RecipeDetailScreen key={route.id} id={route.id} />
+          <BottomNav active="recepty" />
+        </>
+      )
     case 'recepty':
       return (
         <>

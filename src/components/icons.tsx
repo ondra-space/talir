@@ -66,6 +66,22 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M6 6 L18 18 M18 6 L6 18" />
   </Icon>
 )
+export const BackIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 5 L8 12 L15 19" />
+  </Icon>
+)
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12 H19" />
+  </Icon>
+)
+export const ExternalIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14 4.5 H19.5 V10 M19.5 4.5 L11 13" />
+    <path d="M17 14 V18.5 A1.5 1.5 0 0 1 15.5 20 H6 A1.5 1.5 0 0 1 4.5 18.5 V9 A1.5 1.5 0 0 1 6 7.5 H10" />
+  </Icon>
+)
 export const MicIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="9" y="3" width="6" height="11" rx="3" />

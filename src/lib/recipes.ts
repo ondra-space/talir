@@ -49,6 +49,37 @@ export async function createRecipe(householdId: string, recipe: NewRecipe): Prom
   return data as Recipe
 }
 
+/** One recipe, or null if it does not exist, is deleted or is not ours (RLS). */
+export async function getRecipe(id: string): Promise<Recipe | null> {
+  const { data, error } = await supabase
+    .from('recipes')
+    .select(COLUMNS)
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (error) throw error
+  return data as Recipe | null
+}
+
+export async function updateRecipe(id: string, changes: Partial<NewRecipe>): Promise<void> {
+  const { error, count } = await supabase
+    .from('recipes')
+    .update(changes, { count: 'exact' })
+    .eq('id', id)
+    .is('deleted_at', null)
+  if (error) throw error
+  if (count === 0) throw new Error('Recept už neexistuje.')
+}
+
+/** Soft delete: the row stays in the database with deleted_at set. */
+export async function softDeleteRecipe(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('recipes')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
 /** 1 porce, 2 porce, 5 porcí */
 export function servingsLabel(n: number): string {
   return n >= 2 && n <= 4 ? `${n} porce` : n === 1 ? '1 porce' : `${n} porcí`

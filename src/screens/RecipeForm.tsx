@@ -1,11 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { Household } from '../lib/household'
-import { formatAmount, parseIngredientText, type Ingredient } from '../lib/ingredients'
-import { cleanUrl, createRecipe, parseTags } from '../lib/recipes'
-import { navigate } from '../lib/router'
+import { amountText, ingredientToText, parseIngredientText, type Ingredient } from '../lib/ingredients'
+import { cleanUrl, parseTags, type NewRecipe, type Recipe } from '../lib/recipes'
 import { CloseIcon, MicIcon } from '../components/icons'
 import { CUISINES } from '../lib/cuisines'
-import './NewRecipeScreen.css'
+import './RecipeForm.css'
 
 // "" -> null, "abc" / "0" / "-3" -> undefined (invalid), "4" -> 4
 function positiveInt(text: string, allowZero = false): number | null | undefined {
@@ -17,27 +15,33 @@ function positiveInt(text: string, allowZero = false): number | null | undefined
   return n
 }
 
-export function NewRecipeScreen({ household }: { household: Household }) {
-  const [name, setName] = useState('')
-  const [servings, setServings] = useState('2')
-  const [time, setTime] = useState('')
-  const [cuisine, setCuisine] = useState('')
-  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+type Props = {
+  title: string
+  initial?: Recipe
+  submitLabel: string
+  onSave: (recipe: NewRecipe) => Promise<void>
+  onClose: () => void
+}
+
+/** Shared form for adding and editing a recipe. */
+export function RecipeForm({ title, initial, submitLabel, onSave, onClose }: Props) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [servings, setServings] = useState(initial ? String(initial.servings ?? '') : '2')
+  const [time, setTime] = useState(initial?.time_min != null ? String(initial.time_min) : '')
+  const [cuisine, setCuisine] = useState(initial?.cuisine ?? '')
+  const [ingredients, setIngredients] = useState<Ingredient[]>(initial?.ingredients ?? [])
   const [draft, setDraft] = useState('')
-  const [tags, setTags] = useState('')
-  const [sourceUrl, setSourceUrl] = useState('')
-  const [author, setAuthor] = useState('')
-  const [note, setNote] = useState('')
+  const [tags, setTags] = useState(initial?.tags.join(', ') ?? '')
+  const [sourceUrl, setSourceUrl] = useState(initial?.source_url ?? '')
+  const [author, setAuthor] = useState(initial?.author ?? '')
+  const [note, setNote] = useState(initial?.note ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const draftRef = useRef<HTMLTextAreaElement>(null)
 
-  const close = () => navigate({ name: 'recepty' }, { replace: true })
-
   function addDraft(): Ingredient[] {
     const lastGroup = ingredients.at(-1)?.group ?? null
-    const parsed = parseIngredientText(draft, lastGroup)
-    const all = [...ingredients, ...parsed]
+    const all = [...ingredients, ...parseIngredientText(draft, lastGroup)]
     setIngredients(all)
     setDraft('')
     return all
@@ -45,6 +49,14 @@ export function NewRecipeScreen({ household }: { household: Household }) {
 
   function removeIngredient(index: number) {
     setIngredients((list) => list.filter((_, i) => i !== index))
+  }
+
+  // Tap a line to fix it: it goes back into the text box.
+  function editIngredient(index: number) {
+    const ing = ingredients[index]
+    setDraft((d) => (d.trim() ? d.trimEnd() + '\n' : '') + ingredientToText(ing))
+    removeIngredient(index)
+    draftRef.current?.focus()
   }
 
   async function onSubmit(e: FormEvent) {
@@ -64,7 +76,7 @@ export function NewRecipeScreen({ household }: { household: Household }) {
 
     setBusy(true)
     try {
-      await createRecipe(household.id, {
+      await onSave({
         name: name.trim(),
         servings: servingsN,
         time_min: timeN,
@@ -75,7 +87,6 @@ export function NewRecipeScreen({ household }: { household: Household }) {
         author: author.trim() || null,
         note: note.trim() || null,
       })
-      close()
     } catch (err) {
       setError('Recept se nepodařilo uložit: ' + (err as Error).message)
       setBusy(false)
@@ -84,14 +95,14 @@ export function NewRecipeScreen({ household }: { household: Household }) {
 
   return (
     <main className="screen screen-plain">
-      <header className="screen-header new-recipe-header">
-        <h1>Nový recept</h1>
-        <button type="button" className="round-button" aria-label="Zavřít" onClick={close}>
+      <header className="screen-header form-header">
+        <h1>{title}</h1>
+        <button type="button" className="round-button" aria-label="Zavřít bez uložení" onClick={onClose}>
           <CloseIcon size={18} />
         </button>
       </header>
 
-      <form className="new-recipe" onSubmit={onSubmit} noValidate>
+      <form className="recipe-form" onSubmit={onSubmit} noValidate>
         <label className="field">
           <span className="field-label">Název</span>
           <input
@@ -128,17 +139,17 @@ export function NewRecipeScreen({ household }: { household: Household }) {
           </label>
           <label className="field field-wide">
             <span className="field-label">Kuchyně</span>
-            <select
-              className="field-input"
-              value={cuisine}
-              onChange={(e) => setCuisine(e.target.value)}
-            >
+            <select className="field-input" value={cuisine} onChange={(e) => setCuisine(e.target.value)}>
               <option value="">vybrat</option>
               {CUISINES.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
+              {/* keep an unknown stored value selectable */}
+              {cuisine && !(CUISINES as readonly string[]).includes(cuisine) && (
+                <option value={cuisine}>{cuisine}</option>
+              )}
             </select>
           </label>
         </div>
@@ -148,44 +159,48 @@ export function NewRecipeScreen({ household }: { household: Household }) {
             <h2 id="ingredients-title" className="section-label">
               Suroviny
             </h2>
-            <button
-              type="button"
-              className="outline-pill"
-              onClick={() => draftRef.current?.focus()}
-            >
+            <button type="button" className="outline-pill" onClick={() => draftRef.current?.focus()}>
               <MicIcon size={16} />
               Diktovat
             </button>
           </div>
 
           <ul className="ingredient-list">
-            {ingredients.map((ing, i) => {
-              // Show a group name once, above its first ingredient.
-              const showGroup = ing.group && ing.group !== ingredients[i - 1]?.group
-              return (
-                <li key={i} className="ingredient-item">
-                  {showGroup && <div className="ingredient-group">{ing.group}</div>}
-                  <div className="ingredient-row">
+            {ingredients.map((ing, i) => (
+              <li key={i}>
+                {ing.group && ing.group !== ingredients[i - 1]?.group && (
+                  <div className="ingredient-group">{ing.group}</div>
+                )}
+                <div className="ingredient-row">
+                  <button
+                    type="button"
+                    className="ingredient-edit"
+                    aria-label={`Upravit ${ing.name}`}
+                    onClick={() => editIngredient(i)}
+                  >
                     <b className={ing.amount === null ? 'ingredient-amount muted' : 'ingredient-amount'}>
-                      {[formatAmount(ing.amount), ing.unit].filter(Boolean).join(' ')}
+                      {amountText(ing)}
                     </b>
                     <span className="ingredient-name">
                       {ing.name}
                       {ing.staple && <span className="ingredient-note"> · základ, nejde do nákupu</span>}
                     </span>
-                    <button
-                      type="button"
-                      className="ingredient-remove"
-                      aria-label={`Odebrat ${ing.name}`}
-                      onClick={() => removeIngredient(i)}
-                    >
-                      <CloseIcon size={16} />
-                    </button>
-                  </div>
-                </li>
-              )
-            })}
+                  </button>
+                  <button
+                    type="button"
+                    className="ingredient-remove"
+                    aria-label={`Odebrat ${ing.name}`}
+                    onClick={() => removeIngredient(i)}
+                  >
+                    <CloseIcon size={16} />
+                  </button>
+                </div>
+              </li>
+            ))}
           </ul>
+          {ingredients.length > 0 && (
+            <p className="draft-hint list-hint">Klepnutím na surovinu ji opravíš.</p>
+          )}
 
           <label className="visually-hidden" htmlFor="ingredient-draft">
             Přidat suroviny
@@ -201,18 +216,13 @@ export function NewRecipeScreen({ household }: { household: Household }) {
           />
           <div className="draft-actions">
             <span className="draft-hint">Diktuj mikrofonem na klávesnici.</span>
-            <button
-              type="button"
-              className="outline-pill"
-              disabled={!draft.trim()}
-              onClick={addDraft}
-            >
+            <button type="button" className="outline-pill" disabled={!draft.trim()} onClick={addDraft}>
               + Přidat
             </button>
           </div>
         </section>
 
-        <details className="more">
+        <details className="more" open={Boolean(initial && (initial.tags.length || initial.source_url || initial.author || initial.note))}>
           <summary>Další údaje (štítky, odkaz, autor, poznámka)</summary>
           <label className="field">
             <span className="field-label">Štítky, oddělené čárkou</span>
@@ -258,7 +268,7 @@ export function NewRecipeScreen({ household }: { household: Household }) {
         )}
 
         <button className="primary-button save-button" type="submit" disabled={busy}>
-          {busy ? 'Ukládám…' : 'Uložit recept'}
+          {busy ? 'Ukládám…' : submitLabel}
         </button>
       </form>
     </main>

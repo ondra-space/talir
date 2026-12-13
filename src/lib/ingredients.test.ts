@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, parseIngredientLine, parseIngredientText } from './ingredients'
+import {
+  amountText,
+  formatAmount,
+  ingredientToText,
+  parseIngredientLine,
+  parseIngredientText,
+  scaleAmount,
+} from './ingredients'
 
 const p = (s: string) => {
   const r = parseIngredientLine(s)!
@@ -61,6 +68,32 @@ describe('parseIngredientText', () => {
       [1.5, 'dl', 'mléka', 'Těsto'],
       [1, 'špetka', 'soli', 'Náplň'],
     ])
+  })
+})
+
+describe('scaleAmount', () => {
+  it('keeps amounts when servings do not change', () => {
+    expect(scaleAmount(133, 1)).toBe(133)
+    expect(scaleAmount(null, 2)).toBeNull()
+  })
+  it('rounds to measurable amounts', () => {
+    expect(scaleAmount(200, 4 / 6)).toBe(135) // 133.3 g
+    expect(scaleAmount(250, 2)).toBe(500)
+    expect(scaleAmount(30, 1.5)).toBe(45)
+    expect(scaleAmount(2, 2 / 3)).toBe(1.25) // 1.33 eggs
+    expect(scaleAmount(1, 0.25)).toBe(0.25)
+    expect(scaleAmount(1, 0.1)).toBe(0.25) // never shows 0
+  })
+})
+
+describe('amountText and ingredientToText', () => {
+  it('formats a line and turns it back into editable text', () => {
+    const ing = parseIngredientLine('1,5 dl smetany')!
+    expect(amountText(ing)).toBe('1½ dl')
+    expect(amountText(ing, 2)).toBe('3 dl')
+    expect(ingredientToText(ing)).toBe('1,5 dl smetany')
+    expect(parseIngredientLine(ingredientToText(ing))).toMatchObject({ amount: 1.5, unit: 'dl', name: 'smetany' })
+    expect(amountText(parseIngredientLine('limetka')!)).toBe('')
   })
 })
 

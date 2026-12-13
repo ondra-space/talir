@@ -10,6 +10,10 @@ export type Route =
   | { name: 'nakup' }
   | { name: 'recepty' }
   | { name: 'novy-recept' }
+  | { name: 'recept'; id: string }
+  | { name: 'upravit-recept'; id: string }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -21,6 +25,10 @@ export function parseRoute(hash: string): Route {
       return { name: parts[0] }
     case 'recepty':
       if (parts[1] === 'novy') return { name: 'novy-recept' }
+      if (parts[1] && UUID.test(parts[1])) {
+        if (parts[2] === 'upravit') return { name: 'upravit-recept', id: parts[1] }
+        return { name: 'recept', id: parts[1] }
+      }
       return { name: 'recepty' }
     default:
       // Nápady (swipe) is not built yet; start on recipes.
@@ -29,8 +37,16 @@ export function parseRoute(hash: string): Route {
 }
 
 export function routeHash(route: Route): string {
-  if (route.name === 'novy-recept') return '#/recepty/novy'
-  return '#/' + route.name
+  switch (route.name) {
+    case 'novy-recept':
+      return '#/recepty/novy'
+    case 'recept':
+      return '#/recepty/' + route.id
+    case 'upravit-recept':
+      return '#/recepty/' + route.id + '/upravit'
+    default:
+      return '#/' + route.name
+  }
 }
 
 export function navigate(route: Route, opts: { replace?: boolean } = {}) {

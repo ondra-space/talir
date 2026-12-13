@@ -149,6 +149,32 @@ export function parseIngredientText(text: string, startGroup: string | null = nu
   return out
 }
 
+/**
+ * Scale an amount from the recipe's servings to the chosen servings and round
+ * it to something you can measure: 133.3 g -> 135 g, 1.33 ks -> 1¼ ks.
+ */
+export function scaleAmount(amount: number | null, factor: number): number | null {
+  if (amount === null) return null
+  const v = amount * factor
+  if (factor === 1) return amount
+  if (v >= 100) return Math.round(v / 5) * 5
+  if (v >= 10) return Math.round(v)
+  return Math.max(0.25, Math.round(v * 4) / 4)
+}
+
+/** Text for an ingredient line: "250 g", "1½ lžíce", "" */
+export function amountText(ing: Pick<Ingredient, 'amount' | 'unit'>, factor = 1): string {
+  return [formatAmount(scaleAmount(ing.amount, factor)), ing.amount === null && ing.unit !== 'špetka' ? null : ing.unit]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** Back to editable text: {250, g, mouka} -> "250 g mouka" */
+export function ingredientToText(ing: Ingredient): string {
+  const amount = ing.amount === null ? '' : String(ing.amount).replace('.', ',')
+  return [amount, ing.unit, ing.name].filter(Boolean).join(' ')
+}
+
 /** "1.5" -> "1,5", 0.5 -> "½" for display in Czech. */
 export function formatAmount(amount: number | null): string {
   if (amount === null) return ''
