@@ -32,6 +32,28 @@
   margin: 8px 0 24px;
 }
 
+.welcome-card strong {
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.home-error {
+  color: #a33;
+}
+
+.text-button {
+  display: block;
+  margin: 24px auto 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .pill {
   display: inline-block;
   background: var(--soft-blue);
