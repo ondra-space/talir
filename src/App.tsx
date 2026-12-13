@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { loadHousehold, type Household } from './lib/household'
+import { useRoute } from './lib/router'
 import { Login } from './Login'
 import { PlateMascot } from './PlateMascot'
+import { BottomNav } from './components/BottomNav'
+import { RecipesScreen } from './screens/RecipesScreen'
+import { NewRecipeScreen } from './screens/NewRecipeScreen'
+import { ComingSoonScreen } from './screens/ComingSoonScreen'
 import './App.css'
-
-type Household = { id: string; name: string }
+import './screens/screens.css'
 
 function App() {
   // undefined = still checking the saved session, null = logged out
@@ -19,52 +24,62 @@ function App() {
 
   if (session === undefined) return <main className="welcome" />
   if (session === null) return <Login />
-  return <Home session={session} />
+  return <LoggedIn session={session} />
 }
 
-function Home({ session }: { session: Session }) {
+function LoggedIn({ session }: { session: Session }) {
   // undefined = loading
-  const [households, setHouseholds] = useState<Household[] | undefined>()
+  const [household, setHousehold] = useState<Household | null | undefined>()
   const [error, setError] = useState<string | null>(null)
+  const route = useRoute()
 
   useEffect(() => {
-    supabase
-      .from('households')
-      .select('id, name')
-      .then(({ data, error }) => {
-        if (error) setError(error.message)
-        else setHouseholds(data)
-      })
+    loadHousehold()
+      .then(setHousehold)
+      .catch((e: Error) => setError(e.message))
   }, [])
 
-  return (
-    <main className="welcome">
-      <div className="welcome-card">
-        <span className="welcome-mascot">
-          <PlateMascot size={96} />
-        </span>
-        <h1>Talíř</h1>
-        <p>
-          Přihlášen jako <strong>{session.user.email}</strong>
-        </p>
-
-        {error && <p className="home-error">Chyba načítání: {error}</p>}
-        {households === undefined && !error && <span className="pill">Načítám…</span>}
-        {households?.length === 0 && (
-          <span className="pill">Zatím nejsi v žádné domácnosti</span>
-        )}
-        {households?.map((h) => (
-          <span className="pill" key={h.id}>
-            Domácnost: {h.name}
+  if (error || household === null) {
+    return (
+      <main className="welcome">
+        <div className="welcome-card">
+          <span className="welcome-mascot">
+            <PlateMascot size={96} />
           </span>
-        ))}
+          <h1>Talíř</h1>
+          <p>
+            Přihlášen jako <strong>{session.user.email}</strong>
+          </p>
+          <span className="pill">
+            {error ? 'Chyba načítání: ' + error : 'Zatím nejsi v žádné domácnosti'}
+          </span>
+          <button className="text-button" onClick={() => supabase.auth.signOut()}>
+            Odhlásit se
+          </button>
+        </div>
+      </main>
+    )
+  }
+  if (household === undefined) return <main className="welcome" />
 
-        <button className="text-button" onClick={() => supabase.auth.signOut()}>
-          Odhlásit se
-        </button>
-      </div>
-    </main>
-  )
+  switch (route.name) {
+    case 'novy-recept':
+      return <NewRecipeScreen household={household} />
+    case 'recepty':
+      return (
+        <>
+          <RecipesScreen household={household} email={session.user.email ?? ''} />
+          <BottomNav active="recepty" />
+        </>
+      )
+    default:
+      return (
+        <>
+          <ComingSoonScreen route={route.name} />
+          <BottomNav active={route.name} />
+        </>
+      )
+  }
 }
 
 export default App

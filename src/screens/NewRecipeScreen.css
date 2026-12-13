@@ -1,0 +1,220 @@
+.new-recipe-header {
+  align-items: center;
+}
+
+.new-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A field is a small card with the label on top, as in the mockup. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1.5px solid var(--dash);
+  border-radius: 16px;
+}
+
+.field:focus-within {
+  border-color: var(--blue);
+}
+
+.field-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.field-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  /* 16px+ keeps iOS from zooming into the field */
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--navy);
+  appearance: none;
+}
+
+.field-input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.field-input-strong {
+  font-size: 17px;
+}
+
+.field-textarea {
+  resize: vertical;
+  font-weight: 400;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.field-row .field {
+  flex: 1;
+}
+
+.field-row .field-wide {
+  flex: 1.4;
+}
+
+.ingredients-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.ingredients-head h2 {
+  margin: 0;
+}
+
+.outline-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--blue);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.outline-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ingredient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ingredient-group {
+  padding: 10px 0 2px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.ingredient-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1.5px dashed var(--dash);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.ingredient-amount {
+  flex: none;
+  width: 76px;
+}
+
+.ingredient-amount.muted {
+  color: var(--muted);
+}
+
+.ingredient-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ingredient-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ingredient-remove {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ingredient-draft {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--blue);
+  border-radius: 16px;
+  background: var(--card);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--navy);
+  resize: vertical;
+  outline: none;
+}
+
+.ingredient-draft:focus {
+  border-style: solid;
+}
+
+.draft-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.draft-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+}
+
+.more summary {
+  padding: 10px 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.more[open] {
+  gap: 8px;
+}
+
+.more[open] > .field + .field {
+  margin-top: 8px;
+}
+
+.save-button {
+  margin-top: 4px;
+}
